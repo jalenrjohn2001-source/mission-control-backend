@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mission Control</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #09090b;
+      --surface: #111113;
+      --surface-raised: #18181b;
+      --surface-hover: #1f1f23;
+      --border: #27272a;
+      --border-subtle: #1e1e21;
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #52525b;
+      --green: #4ade80;
+      --green-dim: rgba(74,222,128,0.1);
+      --green-border: rgba(74,222,128,0.2);
+      --yellow: #fbbf24;
+      --yellow-dim: rgba(251,191,36,0.1);
+      --yellow-border: rgba(251,191,36,0.2);
+      --red: #f87171;
+      --red-dim: rgba(248,113,113,0.1);
+      --red-border: rgba(248,113,113,0.2);
+      --blue: #60a5fa;
+      --accent: #72e3ad;
+      --accent-dim: rgba(114,227,173,0.08);
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    body { background: var(--bg); color: var(--text-primary); font-family: var(--font); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+    .shell { max-width: 1360px; margin: 0 auto; padding: 24px 20px; }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+    .header h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.5px; color: var(--text-secondary); text-transform: uppercase; }
+    .header .phase { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-dim); border: 1px solid var(--green-border); padding: 4px 12px; border-radius: 20px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-header { padding: 16px 20px 12px; border-bottom: 1px solid var(--border-subtle); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); }
+    .card-body { padding: 16px 20px; }
+
+    .revenue-hero { text-align: center; padding: 36px 0 28px; margin-bottom: 24px; }
+    .revenue-amount { font-size: 56px; font-weight: 800; color: var(--accent); line-height: 1; letter-spacing: -2px; }
+    .revenue-sub { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+    .revenue-track { max-width: 480px; margin: 18px auto 0; height: 8px; background: var(--surface-raised); border-radius: 4px; overflow: hidden; }
+    .revenue-track-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.6s ease; }
+    .revenue-pct { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+    .metrics { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 20px; }
+    .metric { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 14px 12px; text-align: center; box-shadow: var(--shadow); }
+    .metric .mv { font-size: 22px; font-weight: 700; line-height: 1.2; }
+    .metric .ml { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-top: 3px; }
+
+    .timeline-strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin-bottom: 20px; }
+    .t-cell { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 6px 2px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .t-cell:hover { background: var(--surface-hover); border-color: var(--border); }
+    .t-cell.today { border-color: var(--accent); background: var(--accent-dim); }
+    .t-cell.done { border-color: var(--green-border); }
+    .t-cell .t-day { font-size: 10px; font-weight: 600; color: var(--text-muted); }
+    .t-cell .t-rev { font-size: 9px; color: var(--text-secondary); margin-top: 1px; }
+    .t-cell .t-bar { height: 3px; background: var(--surface-raised); border-radius: 2px; margin: 4px 3px 0; overflow: hidden; }
+    .t-cell .t-bar-fill { height: 100%; border-radius: 2px; }
+
+    .alert-stack { margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; }
+    .alert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; line-height: 1.4; }
+    .alert.critical { background: var(--red-dim); border: 1px solid var(--red-border); }
+    .alert.warning { background: var(--yellow-dim); border: 1px solid var(--yellow-border); }
+    .alert.success { background: var(--green-dim); border: 1px solid var(--green-border); }
+    .alert .a-icon { font-size: 14px; margin-top: 1px; flex-shrink: 0; }
+    .alert .a-title { font-weight: 600; }
+    .alert .a-body { color: var(--text-secondary); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+    .wl-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .wl-row:last-child { margin-bottom: 0; }
+    .wl-label { font-size: 12px; color: var(--text-secondary); min-width: 72px; }
+    .wl-track { flex: 1; height: 6px; background: var(--surface-raised); border-radius: 3px; overflow: hidden; }
+    .wl-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+    .wl-fill.ok { background: var(--green); }
+    .wl-fill.warn { background: var(--yellow); }
+    .wl-fill.danger { background: var(--red); }
+    .wl-val { font-size: 12px; font-weight: 600; color: var(--text-secondary); min-width: 36px; text-align: right; }
+    .wl-divider { margin: 12px 0; border-top: 1px solid var(--border-subtle); }
+    .wl-total .wl-label { color: var(--text-primary); font-weight: 600; }
+    .wl-total .wl-val { color: var(--text-primary); }
+
+    .row-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
+    .row-item:last-child { border-bottom: none; }
+    .row-item .ri-label { color: var(--text-secondary); }
+    .row-item .ri-val { font-weight: 600; }
+
+    .seg-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); }
+    .seg-row:last-child { border-bottom: none; }
+    .seg-name { font-size: 13px; min-width: 120px; }
+    .seg-track { flex: 1; height: 4px; background: var(--surface-raised); border-radius: 2px; overflow: hidden; }
+    .seg-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+    .seg-val { font-size: 13px; font-weight: 600; color: var(--accent); min-width: 50px; text-align: right; }
+    .seg-best .seg-name { color: var(--green); font-weight: 600; }
+    .seg-best .seg-fill { background: var(--green); }
+    .seg-best .seg-val { color: var(--green); }
+
+    .funnel-step { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .funnel-step:last-child { margin-bottom: 0; }
+    .f-label { font-size: 12px; color: var(--text-secondary); min-width: 90px; }
+    .f-bar { flex: 1; height: 20px; background: var(--surface-raised); border-radius: 4px; overflow: hidden; }
+    .f-fill { height: 100%; border-radius: 4px; transition: width 0.4s; }
+    .f-val { font-size: 12px; font-weight: 600; min-width: 36px; text-align: right; }
+    .f-drop { font-size: 10px; color: var(--red); min-width: 36px; text-align: right; }
+
+    @media (max-width: 960px) {
+      .metrics { grid-template-columns: repeat(4, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .timeline-strip { grid-template-columns: repeat(7, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <h1>Mission Control</h1>
+    <span class="phase" id="phase">Day 1 — Build + Send</span>
+  </div>
+
+  <div class="revenue-hero">
+    <div class="revenue-amount" id="hero-revenue">$0</div>
+    <div class="revenue-sub">of $10,000 target</div>
+    <div class="revenue-track"><div class="revenue-track-fill" id="hero-fill" style="width:0%"></div></div>
+    <div class="revenue-pct" id="hero-pct">0% complete</div>
+  </div>
+
+  <div class="timeline-strip" id="timeline"></div>
+
+  <div class="metrics">
+    <div class="metric"><div class="mv" id="m-sites">0</div><div class="ml">Sites Built</div></div>
+    <div class="metric"><div class="mv" id="m-emails" style="color:var(--blue)">0</div><div class="ml">Emails Sent</div></div>
+    <div class="metric"><div class="mv" id="m-replies" style="color:var(--yellow)">0</div><div class="ml">Replies</div></div>
+    <div class="metric"><div class="mv" id="m-closes" style="color:var(--green)">0</div><div class="ml">Closes</div></div>
+    <div class="metric"><div class="mv" id="m-pending">0</div><div class="ml">In Pipeline</div></div>
+    <div class="metric"><div class="mv" id="m-pipe-val">$0</div><div class="ml">Pipeline $</div></div>
+    <div class="metric"><div class="mv" id="m-rate" style="color:var(--green)">0%</div><div class="ml">Close Rate</div></div>
+  </div>
+
+  <div class="alert-stack" id="alerts"></div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-header">Workload Intensity</div>
+      <div class="card-body">
+        <div class="wl-row"><span class="wl-label">Building</span><div class="wl-track"><div class="wl-fill ok" id="w-build"></div></div><span class="wl-val" id="w-build-v">0h</span></div>
+        <div class="wl-row"><span class="wl-label">Emailing</span><div class="wl-track"><div class="wl-fill ok" id="w-email"></div></div><span class="wl-val" id="w-email-v">0h</span></div>
+        <div class="wl-row"><span class="wl-label">Replying</span><div class="wl-track"><div class="wl-fill ok" id="w-reply"></div></div><span class="wl-val" id="w-reply-v">0h</span></div>
+        <div class="wl-row"><span class="wl-label">Closing</span><div class="wl-track"><div class="wl-fill ok" id="w-close"></div></div><span class="wl-val" id="w-close-v">0h</span></div>
+        <div class="wl-divider"></div>
+        <div class="wl-row wl-total"><span class="wl-label">Total</span><div class="wl-track"><div class="wl-fill ok" id="w-total"></div></div><span class="wl-val" id="w-total-v">0h</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Today's Targets</div>
+      <div class="card-body">
+        <div class="row-item"><span class="ri-label">Build sites</span><span class="ri-val" id="tgt-s">80</span></div>
+        <div class="row-item"><span class="ri-label">Send emails</span><span class="ri-val" style="color:var(--blue)" id="tgt-e">48</span></div>
+        <div class="row-item"><span class="ri-label">Handle replies</span><span class="ri-val" style="color:var(--yellow)" id="tgt-r">0</span></div>
+        <div class="row-item"><span class="ri-label">Close deals</span><span class="ri-val" style="color:var(--green)" id="tgt-c">0</span></div>
+        <div class="row-item"><span class="ri-label">Revenue target</span><span class="ri-val" style="color:var(--accent)" id="tgt-rev">$0</span></div>
+        <div class="row-item"><span class="ri-label">Industry</span><span class="ri-val" id="tgt-ind">HVAC</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Conversion Funnel</div>
+      <div class="card-body">
+        <div class="funnel-step"><span class="f-label">Scraped</span><div class="f-bar"><div class="f-fill" id="fn-scrape" style="width:100%;background:var(--text-muted)"></div></div><span class="f-val" id="fn-scrape-v">0</span><span class="f-drop"></span></div>
+        <div class="funnel-step"><span class="f-label">Emailable</span><div class="f-bar"><div class="f-fill" style="width:60%;background:var(--blue)"></div></div><span class="f-val" id="fn-email-v">0</span><span class="f-drop">60%</span></div>
+        <div class="funnel-step"><span class="f-label">Opened</span><div class="f-bar"><div class="f-fill" style="width:36%;background:var(--blue);opacity:0.7"></div></div><span class="f-val" id="fn-open-v">0</span><span class="f-drop">~60%</span></div>
+        <div class="funnel-step"><span class="f-label">Replied</span><div class="f-bar"><div class="f-fill" style="width:5.4%;background:var(--yellow)"></div></div><span class="f-val" id="fn-reply-v">0</span><span class="f-drop">~9%</span></div>
+        <div class="funnel-step"><span class="f-label">Closed</span><div class="f-bar"><div class="f-fill" style="width:2.4%;background:var(--green)"></div></div><span class="f-val" id="fn-close-v">0</span><span class="f-drop">~4%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-header">Pipeline Status</div>
+      <div class="card-body">
+        <div class="row-item"><span class="ri-label">Sites built</span><span class="ri-val" id="p-sites">0</span></div>
+        <div class="row-item"><span class="ri-label">Emails sent</span><span class="ri-val" id="p-emails">0</span></div>
+        <div class="row-item"><span class="ri-label">Awaiting reply</span><span class="ri-val" id="p-await">0</span></div>
+        <div class="row-item"><span class="ri-label">In conversation</span><span class="ri-val" style="color:var(--yellow)" id="p-convo">0</span></div>
+        <div class="row-item"><span class="ri-label">Closed won</span><span class="ri-val" style="color:var(--green)" id="p-won">0</span></div>
+        <div class="row-item"><span class="ri-label">Closed lost</span><span class="ri-val" style="color:var(--red)" id="p-lost">0</span></div>
+        <div class="row-item"><span class="ri-label">No reply 48hr+</span><span class="ri-val" style="color:var(--text-muted)" id="p-ghost">0</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Revenue by Industry</div>
+      <div class="card-body">
+        <div class="seg-row seg-best"><span class="seg-name">HVAC @ $750</span><div class="seg-track"><div class="seg-fill" id="seg-hvac" style="width:0%"></div></div><span class="seg-val" id="seg-hvac-v">$0</span></div>
+        <div class="seg-row"><span class="seg-name">Plumbing @ $750</span><div class="seg-track"><div class="seg-fill" id="seg-plumb" style="width:0%"></div></div><span class="seg-val" id="seg-plumb-v">$0</span></div>
+        <div class="seg-row"><span class="seg-name">Salon @ $500</span><div class="seg-track"><div class="seg-fill" id="seg-salon" style="width:0%"></div></div><span class="seg-val" id="seg-salon-v">$0</span></div>
+        <div class="seg-row"><span class="seg-name">Restaurant @ $500</span><div class="seg-track"><div class="seg-fill" id="seg-rest" style="width:0%"></div></div><span class="seg-val" id="seg-rest-v">$0</span></div>
+        <div class="seg-row"><span class="seg-name">Auto Shop @ $500</span><div class="seg-track"><div class="seg-fill" id="seg-auto" style="width:0%"></div></div><span class="seg-val" id="seg-auto-v">$0</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">A/B Test — Stealth vs Direct</div>
+      <div class="card-body">
+        <div class="row-item"><span class="ri-label">Stealth sent</span><span class="ri-val" id="ab-ss">0</span></div>
+        <div class="row-item"><span class="ri-label">Stealth replies</span><span class="ri-val" style="color:var(--yellow)" id="ab-sr">0</span></div>
+        <div class="row-item"><span class="ri-label">Stealth closes</span><span class="ri-val" style="color:var(--green)" id="ab-sc">0</span></div>
+        <div class="row-item"><span class="ri-label">Stealth close rate</span><span class="ri-val" id="ab-scr">--</span></div>
+        <div style="border-top:1px solid var(--border-subtle);margin:8px 0"></div>
+        <div class="row-item"><span class="ri-label">Direct sent</span><span class="ri-val" id="ab-ds">0</span></div>
+        <div class="row-item"><span class="ri-label">Direct replies</span><span class="ri-val" style="color:var(--yellow)" id="ab-dr">0</span></div>
+        <div class="row-item"><span class="ri-label">Direct closes</span><span class="ri-val" style="color:var(--green)" id="ab-dc">0</span></div>
+        <div class="row-item"><span class="ri-label">Direct close rate</span><span class="ri-val" id="ab-dcr">--</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ REPLY QUEUE ═══ -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">Reply Queue <span id="rq-count" style="color:var(--yellow);margin-left:8px">0</span></div>
+    <div class="card-body">
+      <div id="reply-queue" style="max-height:400px;overflow-y:auto">
+        <div style="color:var(--text-muted);font-size:13px">No replies yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DRAFT APPROVAL PANEL ═══ -->
+  <div class="card" style="margin-bottom:20px;display:none" id="draft-panel">
+    <div class="card-header" style="color:var(--accent)">Draft Approval</div>
+    <div class="card-body">
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px">From</div>
+        <div id="dp-from" style="font-weight:600;font-size:15px"></div>
+        <div id="dp-category" style="font-size:12px;margin-top:2px"></div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px">Their Message</div>
+        <div id="dp-inbound" style="font-size:13px;color:var(--text-secondary);background:var(--surface-raised);padding:12px;border-radius:6px;white-space:pre-wrap"></div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px">Classification</div>
+        <div id="dp-reasoning" style="font-size:13px;color:var(--text-secondary)"></div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px">Draft Reply</div>
+        <div id="dp-draft" style="font-size:14px;background:var(--surface-raised);padding:14px;border-radius:6px;border-left:3px solid var(--accent);white-space:pre-wrap"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input type="text" id="dp-edit-input" placeholder="make it shorter / warmer / push for close / I'll handle this one" style="flex:1;padding:8px 12px;background:var(--surface-raised);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-size:13px;font-family:var(--font)">
+        <button onclick="editDraft()" style="padding:8px 16px;background:var(--surface-raised);border:1px solid var(--border);border-radius:6px;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font)">Revise</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onclick="approveDraft()" style="padding:10px 24px;background:var(--green);color:#000;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)">Approve & Queue</button>
+        <button onclick="manualDraft()" style="padding:10px 24px;background:var(--surface-raised);border:1px solid var(--border);border-radius:6px;color:var(--text-secondary);font-size:13px;cursor:pointer;font-family:var(--font)">I'll Handle This</button>
+      </div>
+      <div id="dp-edit-status" style="font-size:12px;color:var(--accent);margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- ═══ WEBSITE REVIEW QUEUE ═══ -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">Website Review Queue <span id="rvq-count" style="color:var(--yellow);margin-left:8px">0</span></div>
+    <div class="card-body">
+      <div id="review-queue" style="max-height:400px;overflow-y:auto">
+        <div style="color:var(--text-muted);font-size:13px">No sites pending review.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ OPERATOR BRIEF (always top priority) ═══ -->
+  <div class="card" style="margin-bottom:20px;border-color:var(--green-border)">
+    <div class="card-header" style="color:var(--accent)">Operator Brief</div>
+    <div class="card-body" id="op-brief">
+      <div style="color:var(--text-muted);font-size:13px">Loading priorities...</div>
+    </div>
+  </div>
+
+  <!-- ═══ NEW SYSTEMS ROW ═══ -->
+  <div class="grid-3">
+
+    <!-- Send Queue -->
+    <div class="card">
+      <div class="card-header">Send Queue</div>
+      <div class="card-body">
+        <div class="row-item"><span class="ri-label">Window status</span><span class="ri-val" id="sq-status" style="color:var(--green)">--</span></div>
+        <div class="row-item"><span class="ri-label">Current window</span><span class="ri-val" id="sq-window">--</span></div>
+        <div class="row-item"><span class="ri-label">Next window</span><span class="ri-val" id="sq-next">--</span></div>
+        <div class="row-item"><span class="ri-label">Queued emails</span><span class="ri-val" style="color:var(--yellow)" id="sq-queued">0</span></div>
+        <div class="row-item"><span class="ri-label">Weekend</span><span class="ri-val" id="sq-weekend">No</span></div>
+      </div>
+    </div>
+
+    <!-- Domain Health -->
+    <div class="card">
+      <div class="card-header">Domain Health</div>
+      <div class="card-body" id="domain-health">
+        <div style="color:var(--text-muted);font-size:13px">Loading domains...</div>
+      </div>
+    </div>
+
+    <!-- Capacity -->
+    <div class="card">
+      <div class="card-header">Capacity</div>
+      <div class="card-body">
+        <div class="wl-row"><span class="wl-label">Build</span><div class="wl-track"><div class="wl-fill ok" id="cap-build"></div></div><span class="wl-val" id="cap-build-v">--</span></div>
+        <div class="wl-row"><span class="wl-label">Send</span><div class="wl-track"><div class="wl-fill ok" id="cap-send"></div></div><span class="wl-val" id="cap-send-v">--</span></div>
+        <div class="wl-row"><span class="wl-label">Reply</span><div class="wl-track"><div class="wl-fill ok" id="cap-reply"></div></div><span class="wl-val" id="cap-reply-v">--</span></div>
+        <div class="wl-row"><span class="wl-label">Close</span><div class="wl-track"><div class="wl-fill ok" id="cap-close"></div></div><span class="wl-val" id="cap-close-v">--</span></div>
+        <div class="wl-divider"></div>
+        <div class="row-item"><span class="ri-label">Pace</span><span class="ri-val" id="cap-pace" style="color:var(--green)">--</span></div>
+        <div class="row-item"><span class="ri-label">Bottleneck</span><span class="ri-val" id="cap-bottleneck" style="color:var(--red)">none</span></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const PLAN = [
+  { day:1,  sites:80, emails:48, replies:0, closes:0, revenue:0,    phase:"Build + Send",  ind:"HVAC",       wl:{b:2.5,e:0.4,r:0,c:0} },
+  { day:2,  sites:80, emails:48, replies:0, closes:0, revenue:0,    phase:"Build + Send",  ind:"Plumbing",   wl:{b:2.5,e:0.4,r:0,c:0} },
+  { day:3,  sites:80, emails:48, replies:4, closes:0, revenue:0,    phase:"Replies Begin", ind:"HVAC",       wl:{b:2.5,e:0.4,r:1,c:0} },
+  { day:4,  sites:80, emails:48, replies:5, closes:1, revenue:750,  phase:"First Close",   ind:"Plumbing",   wl:{b:2.5,e:0.4,r:1.2,c:0.5} },
+  { day:5,  sites:60, emails:36, replies:6, closes:2, revenue:1375, phase:"Peak Overlap",  ind:"Mixed",      wl:{b:2,e:0.3,r:1.5,c:1} },
+  { day:6,  sites:60, emails:36, replies:7, closes:2, revenue:1375, phase:"Peak Closing",  ind:"Mixed",      wl:{b:2,e:0.3,r:1.5,c:1} },
+  { day:7,  sites:60, emails:36, replies:7, closes:2, revenue:1375, phase:"Review A/B",    ind:"Mixed",      wl:{b:2,e:0.3,r:1.5,c:1} },
+  { day:8,  sites:80, emails:48, replies:6, closes:2, revenue:1125, phase:"Expand Salons", ind:"Salon",      wl:{b:2.5,e:0.4,r:1.2,c:1} },
+  { day:9,  sites:80, emails:48, replies:6, closes:2, revenue:1125, phase:"Restaurants",   ind:"Restaurant", wl:{b:2.5,e:0.4,r:1.2,c:1} },
+  { day:10, sites:60, emails:36, replies:7, closes:2, revenue:1250, phase:"Close Pipeline",ind:"Mixed",      wl:{b:2,e:0.3,r:1.5,c:1} },
+  { day:11, sites:40, emails:24, replies:8, closes:2, revenue:1250, phase:"Pipeline Focus",ind:"Follow-up",  wl:{b:1.5,e:0.2,r:2,c:1} },
+  { day:12, sites:40, emails:24, replies:5, closes:2, revenue:1125, phase:"$10K Sprint",   ind:"Follow-up",  wl:{b:1.5,e:0.2,r:1.2,c:1} },
+  { day:13, sites:40, emails:24, replies:4, closes:1, revenue:625,  phase:"Wind Down",     ind:"Follow-up",  wl:{b:1.5,e:0.2,r:1,c:0.5} },
+  { day:14, sites:20, emails:12, replies:3, closes:1, revenue:625,  phase:"Final Close",   ind:"Follow-up",  wl:{b:0.8,e:0.1,r:0.8,c:0.5} },
+];
+
+let day = 1;
+try { day = JSON.parse(localStorage.getItem('mc_day')) || 1; } catch(e){}
+
+function render() {
+  const d = PLAN[day-1];
+  document.getElementById('phase').textContent = 'Day ' + day + ' of 14 \u2014 ' + d.phase;
+
+  let cum = 0;
+  for (let i = 0; i < day; i++) cum += PLAN[i].revenue;
+  document.getElementById('hero-revenue').textContent = '$' + cum.toLocaleString();
+  const pct = Math.min(100, Math.round(cum/10000*100));
+  document.getElementById('hero-fill').style.width = pct+'%';
+  document.getElementById('hero-pct').textContent = pct+'% complete' + (cum >= 10000 ? ' \u2014 TARGET HIT' : '');
+  if (cum >= 10000) document.getElementById('hero-revenue').style.color = 'var(--green)';
+  else document.getElementById('hero-revenue').style.color = 'var(--accent)';
+
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  for (let i = 0; i < 14; i++) {
+    const t = PLAN[i].wl.b+PLAN[i].wl.e+PLAN[i].wl.r+PLAN[i].wl.c;
+    const col = t > 4.5 ? 'var(--red)' : t > 3 ? 'var(--yellow)' : 'var(--green)';
+    const cls = i+1===day ? 'today' : i+1<day ? 'done' : '';
+    const cell = document.createElement('div');
+    cell.className = 't-cell ' + cls;
+    cell.innerHTML = '<div class="t-day">D'+(i+1)+'</div><div class="t-rev">$'+PLAN[i].revenue+'</div><div class="t-bar"><div class="t-bar-fill" style="width:'+Math.min(100,t/6*100)+'%;background:'+col+'"></div></div>';
+    cell.onclick = function(){ day=i+1; localStorage.setItem('mc_day',day); render(); }.bind(null,i);
+    (function(idx){ cell.onclick = function(){ day=idx+1; localStorage.setItem('mc_day',day); render(); }; })(i);
+    tl.appendChild(cell);
+  }
+
+  let ts=0,te=0,tr=0,tc=0;
+  for (let i=0;i<day;i++){ts+=PLAN[i].sites;te+=PLAN[i].emails;tr+=PLAN[i].replies;tc+=PLAN[i].closes;}
+  document.getElementById('m-sites').textContent=ts;
+  document.getElementById('m-emails').textContent=te;
+  document.getElementById('m-replies').textContent=tr;
+  document.getElementById('m-closes').textContent=tc;
+  document.getElementById('m-pending').textContent=Math.max(0,tr-tc*2);
+  document.getElementById('m-pipe-val').textContent='$'+Math.round((tr-tc)*625*0.35).toLocaleString();
+  document.getElementById('m-rate').textContent=te>0?(tc/te*100).toFixed(1)+'%':'--';
+
+  const wl = d.wl;
+  const tot = wl.b+wl.e+wl.r+wl.c;
+  setWL('w-build',wl.b,3); document.getElementById('w-build-v').textContent=wl.b.toFixed(1)+'h';
+  setWL('w-email',wl.e,1); document.getElementById('w-email-v').textContent=wl.e.toFixed(1)+'h';
+  setWL('w-reply',wl.r,2.5); document.getElementById('w-reply-v').textContent=wl.r.toFixed(1)+'h';
+  setWL('w-close',wl.c,1.5); document.getElementById('w-close-v').textContent=wl.c.toFixed(1)+'h';
+  setWL('w-total',tot,7); document.getElementById('w-total-v').textContent=tot.toFixed(1)+'h';
+
+  document.getElementById('tgt-s').textContent=d.sites;
+  document.getElementById('tgt-e').textContent=d.emails;
+  document.getElementById('tgt-r').textContent=d.replies;
+  document.getElementById('tgt-c').textContent=d.closes;
+  document.getElementById('tgt-rev').textContent='$'+d.revenue.toLocaleString();
+  document.getElementById('tgt-ind').textContent=d.ind;
+
+  document.getElementById('fn-scrape-v').textContent=ts;
+  document.getElementById('fn-email-v').textContent=te;
+  document.getElementById('fn-open-v').textContent=Math.round(te*0.6);
+  document.getElementById('fn-reply-v').textContent=tr;
+  document.getElementById('fn-close-v').textContent=tc;
+
+  document.getElementById('p-sites').textContent=ts;
+  document.getElementById('p-emails').textContent=te;
+  document.getElementById('p-await').textContent=Math.max(0,te-tr-Math.round(te*0.5));
+  document.getElementById('p-convo').textContent=Math.max(0,tr-tc);
+  document.getElementById('p-won').textContent=tc;
+
+  renderAlerts(d, tot, cum);
+}
+
+function setWL(id,val,max){
+  var el=document.getElementById(id);
+  var p=Math.min(100,val/max*100);
+  el.style.width=p+'%';
+  el.className='wl-fill '+(p>80?'danger':p>50?'warn':'ok');
+}
+
+function renderAlerts(d, tot, cum) {
+  var al = document.getElementById('alerts');
+  al.innerHTML = '';
+  if (day>=5&&day<=7) al.innerHTML+='<div class="alert warning"><span class="a-icon">!</span><div><div class="a-title">Peak Overlap</div><div class="a-body">Building + emailing + replying + closing all active. Reduce builds to 60, prioritize closing.</div></div></div>';
+  if (day===2) al.innerHTML+='<div class="alert warning"><span class="a-icon">!</span><div><div class="a-title">Vercel Project Limit</div><div class="a-body">Approaching 100 project cap. Delete non-responders or upgrade to Pro ($20/mo).</div></div></div>';
+  if (tot>5) al.innerHTML+='<div class="alert critical"><span class="a-icon">!</span><div><div class="a-title">High Workload</div><div class="a-body">'+tot.toFixed(1)+'h active work. Time-block reply handling to avoid falling behind.</div></div></div>';
+  if (cum>=10000) al.innerHTML+='<div class="alert success"><span class="a-icon">+</span><div><div class="a-title">$10K Target Achieved</div><div class="a-body">Goal reached. Close remaining pipeline for bonus revenue.</div></div></div>';
+  if (day===7) al.innerHTML+='<div class="alert warning"><span class="a-icon">i</span><div><div class="a-title">A/B Review Day</div><div class="a-body">Check stealth vs direct performance. Drop the loser, double down on the winner.</div></div></div>';
+  if (day>=11&&cum<8000) al.innerHTML+='<div class="alert critical"><span class="a-icon">!</span><div><div class="a-title">Behind Target</div><div class="a-body">$'+(10000-cum).toLocaleString()+' short with '+(14-day)+' days left. Increase volume or raise prices.</div></div></div>';
+}
+
+render();
+
+// ─── Live API Integration ───────────────────────────────────
+const API = 'http://localhost:8080/api';
+
+async function fetchJSON(path) {
+  try {
+    const r = await fetch(API + path);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+async function updateLiveSections() {
+  // Operator Brief
+  const pri = await fetchJSON('/priorities');
+  if (pri) {
+    const el = document.getElementById('op-brief');
+    let html = '';
+    (pri.priorities || []).forEach(function(p, i) {
+      const uColor = p.urgency === 'high' ? 'var(--red)' : p.urgency === 'medium' ? 'var(--yellow)' : 'var(--text-muted)';
+      html += '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">';
+      html += '<span style="font-size:11px;font-weight:700;color:'+uColor+';min-width:18px">'+(i+1)+'</span>';
+      html += '<div><div style="font-weight:600;font-size:13px">'+p.task+'</div>';
+      html += '<div style="font-size:12px;color:var(--text-secondary)">'+p.reason+'</div></div></div>';
+    });
+    if (pri.auto_actions && pri.auto_actions.length > 0) {
+      html += '<div style="border-top:1px solid var(--border-subtle);margin-top:8px;padding-top:8px">';
+      pri.auto_actions.forEach(function(a) {
+        html += '<div style="font-size:12px;color:var(--yellow);margin-bottom:4px">' + a + '</div>';
+      });
+      html += '</div>';
+    }
+    if (!html) html = '<div style="color:var(--green);font-size:13px">All clear. No urgent tasks.</div>';
+    el.innerHTML = html;
+  }
+
+  // Send Queue
+  const sq = await fetchJSON('/send-queue');
+  if (sq) {
+    document.getElementById('sq-status').textContent = sq.in_window ? 'OPEN' : 'CLOSED';
+    document.getElementById('sq-status').style.color = sq.in_window ? 'var(--green)' : 'var(--red)';
+    document.getElementById('sq-window').textContent = sq.current_window || '--';
+    document.getElementById('sq-next').textContent = sq.next_window || '--';
+    document.getElementById('sq-queued').textContent = sq.queued_emails || 0;
+    document.getElementById('sq-weekend').textContent = sq.is_weekend ? 'Yes' : 'No';
+    document.getElementById('sq-weekend').style.color = sq.is_weekend ? 'var(--red)' : 'var(--text-secondary)';
+  }
+
+  // Domain Health
+  const dom = await fetchJSON('/domains');
+  if (dom) {
+    const el = document.getElementById('domain-health');
+    let html = '';
+    Object.entries(dom.domains || {}).forEach(function(entry) {
+      const name = entry[0];
+      const d = entry[1];
+      const riskColor = d.risk_level === 'high' ? 'var(--red)' : d.risk_level === 'medium' ? 'var(--yellow)' : 'var(--green)';
+      const pct = d.daily_limit > 0 ? Math.round(d.sent_today / d.daily_limit * 100) : 0;
+      html += '<div style="margin-bottom:10px">';
+      html += '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px">';
+      html += '<span>' + name + ' <span style="color:var(--text-muted)">(' + d.role + ')</span></span>';
+      html += '<span style="color:'+riskColor+';font-weight:600">' + d.sent_today + '/' + d.daily_limit + '</span></div>';
+      html += '<div class="wl-track"><div class="wl-fill ' + (pct > 90 ? 'danger' : pct > 70 ? 'warn' : 'ok') + '" style="width:'+pct+'%"></div></div>';
+      html += '</div>';
+    });
+    html += '<div style="border-top:1px solid var(--border-subtle);padding-top:8px;margin-top:4px">';
+    html += '<div class="row-item"><span class="ri-label">Remaining today</span><span class="ri-val" style="color:var(--accent)">'+dom.remaining+'</span></div>';
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  // Capacity
+  const cap = await fetchJSON('/capacity');
+  if (cap) {
+    setCap('cap-build', cap.build.built_today, cap.build.max_per_day, cap.build.remaining+'/'+cap.build.max_per_day);
+    setCap('cap-send', cap.send.sent_today, cap.send.max_per_day, cap.send.remaining+'/'+cap.send.max_per_day);
+    setCap('cap-reply', cap.reply.active, cap.reply.max, cap.reply.active+'/'+cap.reply.max);
+    setCap('cap-close', cap.close.in_progress, cap.close.max_per_day, cap.close.available+' avail');
+
+    var paceEl = document.getElementById('cap-pace');
+    paceEl.textContent = cap.velocity.pace;
+    paceEl.style.color = cap.velocity.pace === 'on_pace' ? 'var(--green)' : cap.velocity.pace === 'behind' ? 'var(--yellow)' : 'var(--red)';
+
+    var bnEl = document.getElementById('cap-bottleneck');
+    bnEl.textContent = cap.bottleneck || 'none';
+    bnEl.style.color = cap.bottleneck ? 'var(--red)' : 'var(--green)';
+  }
+}
+
+function setCap(id, val, max, label) {
+  var el = document.getElementById(id);
+  var p = max > 0 ? Math.min(100, val/max*100) : 0;
+  el.style.width = p+'%';
+  el.className = 'wl-fill '+(p>90?'danger':p>60?'warn':'ok');
+  document.getElementById(id+'-v').textContent = label;
+}
+
+// ─── Reply Queue ────────────────────────────────────────────
+let activeReplyId = null;
+
+async function updateReplyQueue() {
+  const replies = await fetchJSON('/replies');
+  if (!replies) return;
+
+  const pending = replies.filter(function(r){ return r.status === 'pending_review'; });
+  document.getElementById('rq-count').textContent = pending.length;
+
+  const el = document.getElementById('reply-queue');
+  if (replies.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-muted);font-size:13px">No replies yet.</div>';
+    return;
+  }
+
+  el.innerHTML = replies.map(function(r) {
+    var cat = r.classification || {};
+    var urgColor = cat.urgency === 'high' ? 'var(--red)' : cat.urgency === 'medium' ? 'var(--yellow)' : 'var(--text-muted)';
+    var statusColor = r.status === 'pending_review' ? 'var(--yellow)' : r.status === 'approved' ? 'var(--green)' : 'var(--text-muted)';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-subtle);cursor:pointer" onclick="openDraft(\'' + r.id + '\')">' +
+      '<div>' +
+        '<div style="font-weight:600;font-size:13px">' + r.business_name + '</div>' +
+        '<div style="font-size:12px;color:var(--text-secondary)">' + (cat.category || 'unclassified') + ' &mdash; ' + (cat.reasoning || '').substring(0, 60) + '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center">' +
+        '<span style="font-size:10px;font-weight:600;color:' + urgColor + ';text-transform:uppercase">' + (cat.urgency || '') + '</span>' +
+        '<span style="font-size:10px;font-weight:600;color:' + statusColor + ';text-transform:uppercase">' + r.status.replace('_', ' ') + '</span>' +
+      '</div></div>';
+  }).join('');
+}
+
+async function openDraft(replyId) {
+  activeReplyId = replyId;
+  var r = await fetchJSON('/reply/' + replyId);
+  if (!r) return;
+
+  document.getElementById('draft-panel').style.display = 'block';
+  document.getElementById('dp-from').textContent = r.business_name;
+  var cat = r.classification || {};
+  var urgColor = cat.urgency === 'high' ? 'var(--red)' : cat.urgency === 'medium' ? 'var(--yellow)' : 'var(--green)';
+  document.getElementById('dp-category').innerHTML = '<span style="color:' + urgColor + '">' + (cat.category || '') + '</span> &bull; confidence: ' + (cat.confidence || '') + ' &bull; stage: ' + (cat.deal_stage || '');
+  document.getElementById('dp-inbound').textContent = r.inbound_text;
+  document.getElementById('dp-reasoning').textContent = (cat.reasoning || '') + ' — Recommended: ' + (cat.recommended_action || '');
+  document.getElementById('dp-draft').textContent = r.current_draft;
+  document.getElementById('dp-edit-status').textContent = '';
+  document.getElementById('dp-edit-input').value = '';
+}
+
+async function editDraft() {
+  if (!activeReplyId) return;
+  var input = document.getElementById('dp-edit-input');
+  var instruction = input.value.trim();
+  if (!instruction) return;
+
+  document.getElementById('dp-edit-status').textContent = 'Revising...';
+  var result = await fetchJSON('/reply/' + activeReplyId + '/edit', 'POST', {instruction: instruction});
+  if (result) {
+    document.getElementById('dp-draft').textContent = result.draft;
+    document.getElementById('dp-edit-status').textContent = 'v' + result.version + ': ' + result.changes_made;
+    input.value = '';
+  }
+}
+
+async function approveDraft() {
+  if (!activeReplyId) return;
+  await fetchJSON('/reply/' + activeReplyId + '/approve', 'POST', {});
+  document.getElementById('dp-edit-status').textContent = 'Approved and queued for send.';
+  document.getElementById('draft-panel').style.display = 'none';
+  activeReplyId = null;
+  updateReplyQueue();
+}
+
+async function manualDraft() {
+  if (!activeReplyId) return;
+  await fetchJSON('/reply/' + activeReplyId + '/manual', 'POST', {notes: 'Handling manually'});
+  document.getElementById('dp-edit-status').textContent = 'Marked for manual handling.';
+  document.getElementById('draft-panel').style.display = 'none';
+  activeReplyId = null;
+  updateReplyQueue();
+}
+
+// ─── Review Queue ───────────────────────────────────────────
+
+async function updateReviewQueue() {
+  var reviews = await fetchJSON('/reviews');
+  if (!reviews) return;
+
+  var pending = reviews.filter(function(r){ return r.review_status === 'pending_review'; });
+  document.getElementById('rvq-count').textContent = pending.length;
+
+  var el = document.getElementById('review-queue');
+  if (reviews.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-muted);font-size:13px">No sites pending review.</div>';
+    return;
+  }
+
+  el.innerHTML = reviews.map(function(r) {
+    var confColor = r.confidence_score >= 90 ? 'var(--green)' : r.confidence_score >= 70 ? 'var(--yellow)' : 'var(--red)';
+    var statusColor = r.review_status === 'approved' ? 'var(--green)' : r.review_status === 'pending_review' ? 'var(--yellow)' : 'var(--red)';
+    var riskColor = r.risk_level === 'low' ? 'var(--green)' : r.risk_level === 'medium' ? 'var(--yellow)' : 'var(--red)';
+
+    return '<div style="padding:12px 0;border-bottom:1px solid var(--border-subtle)">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+        '<div style="font-weight:600;font-size:13px">' + r.business_name + '</div>' +
+        '<div style="display:flex;gap:8px">' +
+          '<span style="font-size:10px;font-weight:600;color:' + confColor + '">' + r.confidence_score + '%</span>' +
+          '<span style="font-size:10px;font-weight:600;color:' + riskColor + '">' + r.risk_level + ' risk</span>' +
+          '<span style="font-size:10px;font-weight:600;color:' + statusColor + '">' + r.review_status.replace('_', ' ') + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">' + r.summary + '</div>' +
+      (r.preview_url ? '<a href="' + r.preview_url + '" target="_blank" style="font-size:12px;color:var(--accent);text-decoration:none">' + r.preview_url + '</a>' : '') +
+      (r.issues && r.issues.length > 0 ? '<div style="margin-top:6px">' + r.issues.map(function(issue){ return '<span style="font-size:11px;background:var(--red-dim);color:var(--red);padding:2px 6px;border-radius:3px;margin-right:4px">' + issue + '</span>'; }).join('') + '</div>' : '') +
+      (r.review_status === 'pending_review' ? '<div style="margin-top:8px;display:flex;gap:6px">' +
+        '<button onclick="approveReview(\'' + r.id + '\')" style="padding:6px 14px;background:var(--green-dim);border:1px solid var(--green-border);border-radius:4px;color:var(--green);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font)">Approve</button>' +
+        '<button onclick="rejectReview(\'' + r.id + '\')" style="padding:6px 14px;background:var(--red-dim);border:1px solid var(--red-border);border-radius:4px;color:var(--red);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font)">Needs Fix</button>' +
+      '</div>' : '') +
+    '</div>';
+  }).join('');
+}
+
+async function approveReview(id) {
+  await fetchJSON('/review/' + id + '/approve', 'POST', {});
+  updateReviewQueue();
+}
+
+async function rejectReview(id) {
+  await fetchJSON('/review/' + id + '/reject', 'POST', {status: 'needs_fix', notes: ''});
+  updateReviewQueue();
+}
+
+// ─── Updated fetch helper ───────────────────────────────────
+// Override fetchJSON to support POST
+async function fetchJSON(path, method, body) {
+  try {
+    var opts = {method: method || 'GET', headers: {'Content-Type': 'application/json'}};
+    if (body) opts.body = JSON.stringify(body);
+    var r = await fetch(API + path, opts);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+// Run once immediately, then every 30 seconds
+updateLiveSections();
+updateReplyQueue();
+updateReviewQueue();
+setInterval(updateLiveSections, 30000);
+setInterval(updateReplyQueue, 15000);
+setInterval(updateReviewQueue, 30000);
+</script>
+
+<!-- Footer -->
+<div style="max-width:1360px;margin:40px auto 20px;padding:0 20px;text-align:center;border-top:1px solid #1e1e21;padding-top:20px">
+  <div style="font-size:12px;color:#52525b;letter-spacing:0.5px">Jchrono Inc.</div>
+  <div style="font-size:11px;color:#3f3f46;margin-top:4px;font-style:italic">Jeremiah 29:11</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Batch Pipeline Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header>
+      <h1>Batch Pipeline</h1>
+      <div>
+        <span class="status-dot idle"></span>
+        <span id="status-text" style="font-size:12px;color:var(--text-muted)">Idle</span>
+      </div>
+    </header>
+
+    <!-- New Batch Form -->
+    <div class="new-batch">
+      <h2>New Batch</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Industry</label>
+          <select id="input-industry">
+            <option value="plumber">Plumber</option>
+            <option value="salon">Salon / Barber</option>
+            <option value="restaurant">Restaurant / Cafe</option>
+            <option value="auto">Auto Shop</option>
+            <option value="hvac">HVAC</option>
+            <option value="dentist">Dentist</option>
+            <option value="landscaper">Landscaper</option>
+            <option value="general">General</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Location</label>
+          <input type="text" id="input-location" placeholder="Houston, Texas">
+        </div>
+        <div class="form-group">
+          <label>Lead Count</label>
+          <input type="number" id="input-count" value="100" min="1" max="5000">
+        </div>
+        <div class="form-group">
+          <label>Concurrency</label>
+          <input type="number" id="input-concurrency" value="3" min="1" max="10">
+        </div>
+      </div>
+      <div class="sender-row">
+        <div class="form-group">
+          <label>Your Name (for emails)</label>
+          <input type="text" id="input-sender-name" placeholder="Jalen">
+        </div>
+        <div class="form-group">
+          <label>Your Phone (for emails)</label>
+          <input type="text" id="input-sender-phone" placeholder="(555) 123-4567">
+        </div>
+        <div class="form-group">
+          <label>Test Email (optional)</label>
+          <input type="email" id="input-test-email" placeholder="you@email.com">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btn-scrape">Scrape Leads</button>
+        <button class="btn btn-primary" id="btn-build">Scrape + Build Sites</button>
+        <button class="btn btn-pipeline" id="btn-pipeline">Full Pipeline</button>
+      </div>
+    </div>
+
+    <!-- Batch Selector -->
+    <div class="batch-selector">
+      <select id="batch-select">
+        <option value="">-- Select Batch --</option>
+      </select>
+      <span class="badge badge-industry" id="badge-industry"></span>
+      <span class="badge badge-lang" id="badge-lang"></span>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="value" id="stat-total">0</div>
+        <div class="label">Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-built" style="color:var(--green)">0</div>
+        <div class="label">Built</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-building" style="color:var(--yellow)">0</div>
+        <div class="label">Building</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-failed" style="color:var(--red)">0</div>
+        <div class="label">Failed</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-pending">0</div>
+        <div class="label">Pending</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-filtered" style="color:#555">0</div>
+        <div class="label">Filtered</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-emails-sent" style="color:var(--blue)">0</div>
+        <div class="label">Emails Sent</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="stat-has-email">0</div>
+        <div class="label">Has Email</div>
+      </div>
+    </div>
+
+    <!-- Progress Bars -->
+    <div class="progress-section">
+      <div class="progress-row">
+        <span class="progress-label">Sites</span>
+        <div class="progress-bar">
+          <div class="progress-fill sites" id="progress-sites-fill" style="width:0%"></div>
+        </div>
+        <span class="progress-pct" id="progress-sites-pct">0%</span>
+      </div>
+      <div class="progress-row">
+        <span class="progress-label">Emails</span>
+        <div class="progress-bar">
+          <div class="progress-fill emails" id="progress-emails-fill" style="width:0%"></div>
+        </div>
+        <span class="progress-pct" id="progress-emails-pct">0%</span>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="actions-bar">
+      <button class="btn btn-secondary" id="btn-copy-urls">Copy All URLs</button>
+      <button class="btn btn-secondary" id="btn-export">Export CSV</button>
+      <button class="btn btn-secondary" id="btn-resume">Resume Build</button>
+    </div>
+
+    <!-- Lead Table -->
+    <div class="table-section">
+      <div class="table-header">
+        <h3>Leads</h3>
+        <input type="text" class="search-input" id="search-input" placeholder="Search leads...">
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="business_name">Business</th>
+              <th data-sort="website">Website</th>
+              <th data-sort="generated_url">Generated Site</th>
+              <th data-sort="status">Status</th>
+              <th data-sort="tier">Tier</th>
+              <th data-sort="score">Score</th>
+              <th data-sort="email_status">Email</th>
+              <th data-sort="revenue_estimate">Est. Loss</th>
+            </tr>
+          </thead>
+          <tbody id="lead-table-body">
+            <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:40px">Select a batch to view leads</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Analytics -->
+    <div class="analytics">
+      <div class="analytics-card">
+        <h3>A/B Test Results</h3>
+        <div class="analytics-row">
+          <span class="label">Stealth sent</span>
+          <span class="value" id="analytics-stealth-sent">0</span>
+        </div>
+        <div class="analytics-row">
+          <span class="label">Direct sent</span>
+          <span class="value" id="analytics-direct-sent">0</span>
+        </div>
+        <div class="analytics-row">
+          <span class="label">Stealth avg open (predicted)</span>
+          <span class="value" id="analytics-stealth-open">—</span>
+        </div>
+        <div class="analytics-row">
+          <span class="label">Direct avg open (predicted)</span>
+          <span class="value" id="analytics-direct-open">—</span>
+        </div>
+        <div class="analytics-row">
+          <span class="label">Stealth avg reply (predicted)</span>
+          <span class="value" id="analytics-stealth-reply">—</span>
+        </div>
+        <div class="analytics-row">
+          <span class="label">Direct avg reply (predicted)</span>
+          <span class="value" id="analytics-direct-reply">—</span>
+        </div>
+      </div>
+
+      <div class="analytics-card">
+        <h3>Revenue & Tiers</h3>
+        <div class="analytics-row">
+          <span class="label">Leads with revenue estimate</span>
+          <span class="value" id="analytics-revenue-leads">0</span>
+        </div>
+        <div class="analytics-row">
+          <span class="label">Tier breakdown</span>
+          <span class="value" id="analytics-tiers">—</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

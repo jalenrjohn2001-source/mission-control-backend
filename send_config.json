@@ -1,0 +1,58 @@
+{
+  "domains": {
+    "jchronostudio.com": {
+      "role": "primary",
+      "status": "warming",
+      "warm_up_start": "2026-04-11",
+      "week": 1,
+      "daily_limit": 10,
+      "sent_today": 0,
+      "sent_total": 0,
+      "last_sent_date": null,
+      "risk_level": "low"
+    },
+    "jchronobuild.site": {
+      "role": "overflow",
+      "status": "warming",
+      "warm_up_start": "2026-04-11",
+      "week": 1,
+      "daily_limit": 10,
+      "sent_today": 0,
+      "sent_total": 0,
+      "last_sent_date": null,
+      "risk_level": "low"
+    },
+    "jchronostudio.space": {
+      "role": "testing",
+      "status": "warming",
+      "warm_up_start": "2026-04-11",
+      "week": 1,
+      "daily_limit": 5,
+      "sent_today": 0,
+      "sent_total": 0,
+      "last_sent_date": null,
+      "risk_level": "low"
+    }
+  },
+  "warm_up_schedule": {
+    "1": 10,
+    "2": 20,
+    "3": 40,
+    "4": 75
+  },
+  "send_windows": {
+    "primary": { "start": "07:30", "end": "09:30", "label": "morning" },
+    "secondary": { "start": "12:00", "end": "13:30", "label": "lunch" },
+    "tertiary": { "start": "18:30", "end": "20:30", "label": "evening" }
+  },
+  "blocked_periods": {
+    "busy_block": { "start": "10:00", "end": "16:00" },
+    "late_night": { "start": "21:00", "end": "23:59" }
+  },
+  "operator": {
+    "max_reply_queue": 15,
+    "max_closes_per_day": 4,
+    "pause_builds_at_reply_count": 10,
+    "reduce_sends_at_risk": "medium"
+  }
+}

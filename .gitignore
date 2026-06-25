@@ -1,0 +1,75 @@
+# Secrets
+.env
+*.pickle
+client_secret*.json
+
+# Data (not in repo — lives on server volume)
+batches/
+leads/
+prospects/
+replies/
+reviews/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel/
+
+# Node
+node_modules/
+node_modules/
+.env
+.env.*
+.DS_Store
+dist/
+.vercel/
+__pycache__/
+.parcel-cache/
+node_modules/
+.env
+.env.*
+.DS_Store
+dist/
+.vercel/
+__pycache__/
+.parcel-cache/
+node_modules/
+.env
+.env.*
+.DS_Store
+dist/
+.vercel/
+__pycache__/
+.parcel-cache/
+node_modules/
+.env
+.env.*
+.DS_Store
+dist/
+.vercel/
+__pycache__/
+.parcel-cache/
+node_modules/
+.env
+.env.*
+.DS_Store
+dist/
+.vercel/
+__pycache__/
+.parcel-cache/
+node_modules/
+.env
+.env.*
+.DS_Store
+dist/
+.vercel/
+__pycache__/
+.parcel-cache/
